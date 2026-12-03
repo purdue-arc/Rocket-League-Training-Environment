@@ -8,8 +8,8 @@ class Scene:
   model: mujoco.MjModel                      # nominal model (variant 0)
   layout: Layout                             # every index the upper layers need
   xml: str                                   # for the viewer and for MuJoCo Warp's speed test
-  variants: list[dict[str, np.ndarray]] = field(default_factory=list)   # parameter pack per car variant; index 0 is nominal
-  cars: list[cfg.CarConfig] = field(default_factory=list)                # the CarConfig each variant was built from
+  variants: list[dict[str, np.ndarray]] = field(default_factory=list)   # parameter pack per variant; index 0 is nominal
+  cars: list[list[cfg.CarConfig]] = field(default_factory=list)          # [variant][car] the CarConfig each car was built from
 
 def addCarActuators(spec: mujoco.MjSpec, name: str, carCfg: cfg.CarConfig, geometry: car.CarGeometry) -> None:
   """Steering position servos on both front knuckles and a DC motor on every wheel."""
@@ -35,18 +35,20 @@ def addCarActuators(spec: mujoco.MjSpec, name: str, carCfg: cfg.CarConfig, geome
       forcelimited=mujoco.mjtLimited.mjLIMITED_TRUE, forcerange=[-carCfg.stallTorque, carCfg.stallTorque],
     )
 
-def compileScene(sceneCfg: cfg.SceneConfig, carCfg: cfg.CarConfig):
-  """Arena, ball and 2P copies of one car. Returns (spec, model, pairing name -> pair names, probed car geometry)."""
+def compileScene(sceneCfg: cfg.SceneConfig, cars: list[cfg.CarConfig]):
+  """Arena, ball and the 2P given cars (blue first). Returns (spec, model, pairing name -> pair names, probed geometry
+  of each car)."""
   P = sceneCfg.carsPerTeam
-  geometry = car.probeCar(carCfg)
+  geometries = [car.probeCar(c) for c in cars]
   spec = mujoco.MjSpec.from_string(arena.arenaXML(sceneCfg.arena, sceneCfg.ball, sceneCfg.sim))
 
   names = carNames(P)
   for k, name in enumerate(names):
     team, slot = TEAMS[k // P], k % P
+    carCfg, geometry = cars[k], geometries[k]
     sign = 1 if team == "blue" else -1      # blue starts on -x facing +x; the kickoff mutator places cars properly
     frame = spec.worldbody.add_frame(
-      pos=[-sign * 2.0, (slot - (P - 1) / 2) * 1.5, geometry.spawnHeight],
+      pos=[-sign * sceneCfg.arena.length / 4, (slot - (P - 1) / 2) * sceneCfg.arena.width / (P + 1), geometry.spawnHeight],
       quat=[1, 0, 0, 0] if team == "blue" else [0, 0, 0, 1],
     )
     body = frame.attach_body(car.carSpec(carCfg).body("Chassis"), name, "")
@@ -61,17 +63,17 @@ def compileScene(sceneCfg: cfg.SceneConfig, carCfg: cfg.CarConfig):
 
   wallGeoms = [piece[0] for piece in arena.wallGeoms(sceneCfg.arena)]
   pairNames = contacts.addPairs(spec, sceneCfg.contacts, sceneCfg.sim, wallGeoms, [f"{n}Chassis" for n in names])
-  return spec, spec.compile(), pairNames, geometry
+  return spec, spec.compile(), pairNames, geometries
 
 def buildScene(sceneCfg: cfg.SceneConfig) -> Scene:
   """Config -> one compiled MjModel plus its Layout and car variants. Built once, on CPU, before training.
-  Each variant compiles the whole scene with a different car, is checked to have the same structure, and keeps only
-  a parameter pack of the fields that differ."""
-  cars = variants.sampleCars(sceneCfg.car, sceneCfg.variants)
+  Each variant compiles the whole scene with its own six random cars, is checked to have the same structure, and keeps
+  only a parameter pack of the fields that differ."""
+  cars = variants.sampleCars(sceneCfg.car, sceneCfg.variants, 2 * sceneCfg.carsPerTeam)
   spec, model, pairNames, geometry = compileScene(sceneCfg, cars[0])
   models, geometries = [model], [geometry]
-  for carCfg in cars[1:]:
-    _, variantModel, _, variantGeometry = compileScene(sceneCfg, carCfg)
+  for lineup in cars[1:]:
+    _, variantModel, _, variantGeometry = compileScene(sceneCfg, lineup)
     variants.checkSameStructure(model, variantModel)
     models.append(variantModel)
     geometries.append(variantGeometry)

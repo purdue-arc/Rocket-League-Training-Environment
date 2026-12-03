@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1d2330; --muted: #6b7385; --grid: #e6e9ef; --border: #e1e4ea;
+    --c1: #2f6fdf; --c2: #e0752d; --c3: #2b9a66; --c4: #c2417a; --c5: #7a5bd6; --c6: #8a8f99;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1a1f27; --ink: #e7eaf0; --muted: #98a0b0; --grid: #2a313c; --border: #2a313c;
+      --c1: #6aa1ff; --c2: #ff9d5c; --c3: #4cc98f; --c4: #ef6fa8; --c5: #a690ff; --c6: #aab0bb;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 2; }
+  h1 { font-size: 17px; margin: 0 8px 0 0; }
+  label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  select, input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
+  #status { margin-left: auto; color: var(--muted); font-size: 12px; }
+  main { padding: 16px 20px 40px; max-width: 1500px; margin: 0 auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .tile .k { color: var(--muted); font-size: 12px; }
+  .tile .v { font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px 8px; }
+  .card h3 { font-size: 14px; margin: 0; }
+  .card .note { color: var(--muted); font-size: 12px; margin: 2px 0 6px; min-height: 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; background: var(--sw); margin-right: 5px; vertical-align: middle; }
+  canvas { width: 100%; height: 220px; display: block; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } header { padding: 12px 16px; } main { padding: 12px 16px 32px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Training Dashboard</h1>
+  <label>Run <select id="run"></select></label>
+  <label>Smoothing <input id="smooth" type="range" min="0" max="0.95" step="0.05" value="0.6"></label>
+  <label>X axis <select id="xaxis"><option value="envSteps">env steps</option><option value="iteration">iteration</option></select></label>
+  <span id="status"></span>
+</header>
+<main>
+  <div class="tiles" id="tiles"></div>
+  <div id="sections"></div>
+</main>
+<script>
+const SECTIONS = [
+  ["Overview", [
+    { title: "Touches per car-minute", source: "progress", series: [["touchesPerCarMin", "New touches"]] },
+    { title: "Goals per world-minute", source: "progress", note: "self-play, both teams", series: [["goalsPerWorldMin", "Goals"]] },
+    { title: "Results vs eval opponent", source: "eval", pct: true, series: [["win", "Win"], ["draw", "Draw"], ["loss", "Loss"]] },
+    { title: "Sitting still", source: "progress", pct: true, note: "share of car-decisions slower than 0.1 m/s", series: [["idleFrac", "Idle"]] },
+    { title: "Env steps over time", source: "progress", xKey: "wallMinutes", note: "x: training minutes", series: [["envSteps", "Env steps"]] },
+    { title: "Iteration over time", source: "progress", xKey: "wallMinutes", note: "x: training minutes", series: [["iteration", "Iteration"]] },
+  ]],
+  ["Progress vs the scripted bot (evaluation)", [
+    { title: "Goals per match", source: "eval", note: "deterministic policy as blue vs the eval opponent", series: [["goalsFor", "Scored"], ["goalsAgainst", "Conceded"]] },
+    { title: "Results", source: "eval", pct: true, series: [["win", "Win"], ["draw", "Draw"], ["loss", "Loss"]] },
+  ]],
+  ["Play (self-play training)", [
+    { title: "Ball touches per car-minute", source: "progress", series: [["touchesPerCarMin", "New touches"]] },
+    { title: "Goals per world-minute", source: "progress", series: [["goalsPerWorldMin", "Goals"]] },
+    { title: "Sitting still", source: "progress", pct: true, note: "share of car-decisions slower than 0.1 m/s", series: [["idleFrac", "Idle"]] },
+    { title: "Ball stalls per world-minute", source: "progress", note: "ball still for 4 s (pile-ups): kicked off again", series: [["stallsPerWorldMin", "Stalls"]] },
+    { title: "Speeds", source: "progress", unit: "m/s", series: [["carSpeed", "Car"], ["ballSpeed", "Ball"], ["approachSpeed", "Car toward ball"]] },
+  ]],
+  ["Reward", [
+    { title: "Reward per car-minute, by part", source: "progress", note: "what is actually driving behaviour", seriesPrefix: "r_" },
+    { title: "Total reward per car-minute", source: "progress", series: [["rewardPerCarMin", "Total"]] },
+  ]],
+  ["Learning health", [
+    { title: "Policy spread", source: "progress", note: "entropy and action std fall as the policy commits", series: [["entropy", "Entropy"], ["std", "Action std"]] },
+    { title: "Update size", source: "progress", note: "KL stop is 0.03", series: [["kl", "KL"], ["clipFrac", "Clip fraction"]] },
+    { title: "Value fit", source: "progress", note: "explained variance; 1 is perfect", series: [["explainedVariance", "Explained variance"]] },
+    { title: "SAC critic", source: "progress", note: "SAC runs only: Q loss and mean Q", series: [["criticLoss", "Critic loss"], ["q", "Mean Q"]] },
+    { title: "SAC temperature", source: "progress", note: "SAC runs only: alpha tunes itself toward the target entropy", series: [["alpha", "Alpha"]] },
+    { title: "Throughput", source: "progress", unit: "steps/s", series: [["envStepsPerSec", "Env steps / s"]] },
+  ]],
+];
+const COLORS = ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"];
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const $ = id => document.getElementById(id);
+let data = null, charts = [], runName = null;
+
+function fmt(v, pct, digits) {
+  if (v === null || v === undefined || Number.isNaN(v)) return "–";
+  if (pct) return (v * 100).toFixed(0) + "%";
+  const a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toFixed(2) + "M";
+  if (a >= 1e4) return (v / 1e3).toFixed(1) + "k";
+  return v.toFixed(digits ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2));
+}
+
+function ema(ys, w) {
+  if (!w) return ys;
+  let s = null;
+  return ys.map(y => y === null ? null : (s = s === null ? y : w * s + (1 - w) * y));
+}
+
+function niceTicks(lo, hi, n) {
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const step0 = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const ticks = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(+t.toFixed(10));
+  return ticks;
+}
+
+function draw(chart) {
+  const { canvas, xs, series, spec, hover } = chart;
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const pad = { l: 48, r: 10, t: 8, b: 24 };
+  const pts = series.flatMap(s => s.smooth.concat(s.raw)).filter(v => v !== null);
+  if (!xs.length || !pts.length) { g.fillStyle = css("--muted"); g.font = "12px sans-serif"; g.fillText("no data yet", W / 2 - 30, H / 2); return; }
+  let ylo = Math.min(...pts), yhi = Math.max(...pts);
+  if (spec.pct) { ylo = Math.min(0, ylo); yhi = Math.max(1, yhi); }
+  const span = (yhi - ylo) || 1; ylo -= span * 0.05; yhi += span * 0.05;
+  const xlo = xs[0], xhi = xs[xs.length - 1] === xlo ? xlo + 1 : xs[xs.length - 1];
+  const X = x => pad.l + (x - xlo) / (xhi - xlo) * (W - pad.l - pad.r);
+  const Y = y => pad.t + (1 - (y - ylo) / (yhi - ylo)) * (H - pad.t - pad.b);
+  g.font = "11px sans-serif"; g.lineWidth = 1;
+  for (const t of niceTicks(ylo, yhi, 4)) {
+    g.strokeStyle = css("--grid"); g.beginPath(); g.moveTo(pad.l, Y(t)); g.lineTo(W - pad.r, Y(t)); g.stroke();
+    g.fillStyle = css("--muted"); g.textAlign = "right"; g.fillText(fmt(t, spec.pct), pad.l - 6, Y(t) + 4);
+  }
+  g.textAlign = "center";
+  for (const t of niceTicks(xlo, xhi, 5)) g.fillText(chart.xKey === "envSteps" ? fmt(t) : chart.xKey === "wallMinutes" ? fmt(t) + " min" : t.toFixed(0), X(t), H - 6);
+  if (ylo < 0 && yhi > 0) { g.strokeStyle = css("--muted"); g.globalAlpha = 0.4; g.beginPath(); g.moveTo(pad.l, Y(0)); g.lineTo(W - pad.r, Y(0)); g.stroke(); g.globalAlpha = 1; }
+  const line = (ys, color, width, alpha) => {
+    g.strokeStyle = color; g.lineWidth = width; g.globalAlpha = alpha; g.beginPath(); let on = false;
+    ys.forEach((y, i) => { if (y === null) { on = false; return; } on ? g.lineTo(X(xs[i]), Y(y)) : g.moveTo(X(xs[i]), Y(y)); on = true; });
+    g.stroke(); g.globalAlpha = 1;
+  };
+  series.forEach(s => {
+    if (chart.smoothed) line(s.raw, css(s.color), 1, 0.22);
+    line(s.smooth, css(s.color), 2, 1);
+    if (xs.length < 40) s.smooth.forEach((y, i) => { if (y !== null) { g.fillStyle = css(s.color); g.beginPath(); g.arc(X(xs[i]), Y(y), 2.5, 0, 7); g.fill(); } });
+  });
+  if (hover !== null && hover !== undefined) {
+    const x = X(xs[hover]);
+    g.strokeStyle = css("--muted"); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(x, pad.t); g.lineTo(x, H - pad.b); g.stroke(); g.globalAlpha = 1;
+    const xLabel = { envSteps: fmt(xs[hover]) + " steps", wallMinutes: fmt(xs[hover]) + " min", iteration: "iteration " + xs[hover] }[chart.xKey];
+    const lines = [xLabel]
+      .concat(series.map(s => `${s.label}: ${fmt(s.smooth[hover], spec.pct)}`));
+    const bw = Math.max(...lines.map(t => g.measureText(t).width)) + 16, bh = lines.length * 15 + 8;
+    const bx = x + bw + 12 > W ? x - bw - 8 : x + 8;
+    g.fillStyle = css("--card"); g.strokeStyle = css("--border"); g.fillRect(bx, pad.t, bw, bh); g.strokeRect(bx, pad.t, bw, bh);
+    g.textAlign = "left";
+    lines.forEach((t, i) => { g.fillStyle = i === 0 ? css("--muted") : css(series[i - 1].color); g.fillText(t, bx + 8, pad.t + 16 + i * 15); });
+  }
+}
+
+function build() {
+  const sections = $("sections"); sections.innerHTML = ""; charts = [];
+  if (!data || !data.progress || !data.progress.iteration) { sections.innerHTML = `<div class="empty">No progress.csv rows yet for this run.</div>`; $("tiles").innerHTML = ""; return; }
+  const smooth = +$("smooth").value, xKey = $("xaxis").value;
+  for (const [heading, specs] of SECTIONS) {
+    const h = document.createElement("h2"); h.textContent = heading; sections.appendChild(h);
+    const grid = document.createElement("div"); grid.className = "grid"; sections.appendChild(grid);
+    for (const spec of specs) {
+      const table = data[spec.source] || {};
+      const cols = spec.seriesPrefix ? Object.keys(table).filter(k => k.startsWith(spec.seriesPrefix)).map(k => [k, k.slice(spec.seriesPrefix.length)]) : spec.series;
+      const chartX = spec.xKey || xKey;
+      const raw0 = table[chartX] || [];
+      const keep = raw0.map((v, i) => v !== null ? i : -1).filter(i => i >= 0);   // rows logged before a column existed have no x
+      const xs = keep.map(i => raw0[i]);
+      const isEval = spec.source === "eval";
+      const series = cols.filter(([k]) => table[k]).map(([k, label], i) => {
+        const raw = keep.map(i => table[k][i]);
+        return { label, color: COLORS[i % COLORS.length], raw, smooth: isEval ? raw : ema(raw, smooth) };
+      });
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<h3>${spec.title}</h3><div class="note">${spec.note || (spec.unit ? spec.unit : "")}</div>
+        <div class="legend">${series.map(s => `<span style="--sw: var(${s.color})">${s.label}</span>`).join("")}</div><canvas></canvas>`;
+      grid.appendChild(card);
+      const smoothed = !isEval && smooth > 0 && !spec.xKey;
+      if (spec.xKey) series.forEach(s => s.smooth = s.raw);
+      const chart = { canvas: card.querySelector("canvas"), xs, series, spec, xKey: chartX, hover: null, smoothed };
+      chart.canvas.addEventListener("mousemove", e => {
+        const r = chart.canvas.getBoundingClientRect(), px = e.clientX - r.left;
+        const W = r.width, x = xs[0] + (px - 48) / (W - 58) * (xs[xs.length - 1] - xs[0]);
+        let best = 0; xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(xs[best] - x)) best = i; });
+        chart.hover = best; draw(chart);
+      });
+      chart.canvas.addEventListener("mouseleave", () => { chart.hover = null; draw(chart); });
+      charts.push(chart);
+    }
+  }
+  charts.forEach(draw);
+  tiles();
+}
+
+function last(col) { return col && col.length ? col[col.length - 1] : null; }
+
+function tiles() {
+  const p = data.progress, e = data.eval || {};
+  let bestI = null;
+  if (e.score) e.score.forEach((s, i) => { if (bestI === null || s > e.score[bestI]) bestI = i; });
+  const opponent = (data.config && data.config.evalOpponent) || "opponent";
+  const items = [
+    ["Iteration", fmt(last(p.iteration), false, 0), data.config ? `of ${data.config.iterations}` : ""],
+    ["Env steps", fmt(last(p.envSteps)), `${fmt(last(p.envStepsPerSec), false, 0)} steps/s`],
+    ["Touches / car-min", fmt(last(ema(p.touchesPerCarMin, +$("smooth").value))), "smoothed, latest"],
+    ["Idle", fmt(last(ema(p.idleFrac || [], +$("smooth").value)), true), "share of time < 0.1 m/s"],
+    [`Latest eval vs ${opponent}`, e.win ? `${fmt(last(e.win), true)} / ${fmt(last(e.draw), true)} / ${fmt(last(e.loss), true)}` : "–",
+     e.goalsFor ? `win / draw / loss · goals ${fmt(last(e.goalsFor))} – ${fmt(last(e.goalsAgainst))}` : "no eval yet"],
+    ["Best eval (best.pt)", bestI === null ? "–" : (e.goalsFor[bestI] - e.goalsAgainst[bestI] >= 0 ? "+" : "") + fmt(e.goalsFor[bestI] - e.goalsAgainst[bestI]),
+     bestI === null ? "" : `goal difference / match · iteration ${e.iteration[bestI]}`],
+  ];
+  $("tiles").innerHTML = items.map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+}
+
+async function loadRuns() {
+  const runs = await (await fetch("/api/runs")).json();
+  const sel = $("run"), keep = sel.value || (location.hash.slice(1) || null);
+  sel.innerHTML = runs.map(r => `<option value="${r.name}">${r.name}</option>`).join("");
+  if (keep && runs.some(r => r.name === keep)) sel.value = keep;
+  return sel.value;
+}
+
+async function refresh() {
+  try {
+    runName = await loadRuns();
+    if (!runName) { $("sections").innerHTML = `<div class="empty">No runs with a progress.csv in runs/ yet.</div>`; return; }
+    data = await (await fetch(`/api/run/${encodeURIComponent(runName)}`)).json();
+    build();
+    $("status").textContent = `updated ${new Date().toLocaleTimeString()} · live, new point each training iteration`;
+  } catch (err) {
+    $("status").textContent = "dashboard server not reachable";
+  }
+}
+
+$("run").addEventListener("change", () => { location.hash = $("run").value; refresh(); });
+$("smooth").addEventListener("input", build);
+$("xaxis").addEventListener("change", build);
+window.addEventListener("resize", () => charts.forEach(draw));
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

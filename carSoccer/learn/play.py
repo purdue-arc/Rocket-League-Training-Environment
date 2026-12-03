@@ -2,7 +2,8 @@ import torch
 from tensordict import TensorDict
 from carSoccer.components.bots import RandomDriver, chaseBall
 from carSoccer.env import SoccerEnv
-from carSoccer.learn.runner import loadPolicy
+from carSoccer.learn.checkpoints import loadPolicy
+from carSoccer.models.policy import AgentModel
 
 class Controller:
   """Drives every car of a world batch; the caller keeps only the team it controls. Called once per env.step."""
@@ -22,6 +23,15 @@ class PolicyController(Controller):
       self.action = self.model.act(obs).view(self.env.numWorlds, -1, 2)
     self.calls += 1
     return self.action
+
+class ModelController(Controller):
+  """An in-memory model, deterministic: used for evaluation during training."""
+
+  def __init__(self, model: AgentModel, env: SoccerEnv):
+    self.model, self.env = model, env
+
+  def __call__(self, state, obs):
+    return self.model.act(obs).view(self.env.numWorlds, -1, 2)
 
 class FunctionController(Controller):
   def __init__(self, fn):
@@ -54,7 +64,7 @@ def evaluate(env: SoccerEnv, blue: Controller, orange: Controller, matches: int)
   results, touches, ticks = [], torch.zeros(2), 0
   while len(results) < matches:
     obs, _, events = env.step(teamActions(blue(env.state, obs), orange(env.state, obs), P))
-    touches += events["rewardTerms", "touch"].view(N, 2, P).sum((0, 2))
+    touches += events["rewardTerms", "newTouch"].view(N, 2, P).sum((0, 2))
     ticks += env.actionRepeat
     for score in events["finalState", "score"][events["done"]].tolist():
       results.append(score)

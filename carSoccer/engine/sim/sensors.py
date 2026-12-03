@@ -43,6 +43,7 @@ class SensorModel:
     car = TensorDict({
       "pos": x[:, :C, POS], "quat": x[:, :C, QUAT], "vel": x[:, :C, VEL], "angvel": x[:, :C, ANG],
       "steer": state["car", "steer"].clone(), "uprightTime": state["car", "uprightTime"].clone(),   # on-board, not tracked
+      "sinceTouch": state["car", "sinceTouch"].clone(),
     }, batch_size=[N])
     ball = TensorDict({"pos": x[:, C, POS], "vel": x[:, C, VEL], "angvel": x[:, C, ANG]}, batch_size=[N])
     return TensorDict({"car": car, "ball": ball}, batch_size=[N])

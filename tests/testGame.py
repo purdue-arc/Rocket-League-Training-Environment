@@ -136,6 +136,7 @@ class NoPhysicsBackend:
     self.qpos0 = torch.from_numpy(model.qpos0.copy())
     self.qpos = self.qpos0.expand(numWorlds, -1).clone()
     self.sensordata = torch.zeros(numWorlds, model.nsensordata, dtype=torch.float64)
+    self.physicsReset = torch.zeros(numWorlds, dtype=torch.bool)
 
   def step(self, ctrl, xfrc, nsub): pass
   def writeState(self, mask, qpos, qvel):
@@ -153,3 +154,73 @@ def testNoPerWorldLoopInStep(scene):
       engine.step(action)
     return (time.perf_counter() - start) / 20 / N
   assert perWorld(1024) < perWorld(64) / 2            # a per-world Python loop would keep this flat
+
+def testSinceTouchClockCountsAndResets():
+  env = makeEnv(1, nthread=0, observe=False)
+  env.reset()
+  assert env.state["car", "sinceTouch"].abs().max() == 0                 # kickoff starts every clock at zero
+  env.step(torch.zeros(1, 6, 2))
+  decision = env.actionRepeat * env.ctx.dt
+  assert env.state["car", "sinceTouch"][0].tolist() == pytest.approx([decision] * 6)
+  X, r = cfg.ArenaConfig().length / 2, cfg.BallConfig().radius
+  target = env.state.clone()
+  car0 = target["car", "pos"][0, 0]
+  target["ball", "pos"][0] = torch.tensor([car0[0] + cfg.CarConfig().length / 2 + r - 0.02, car0[1], r])   # resting on blue0's nose
+  env.engine.setState(torch.ones(1, dtype=torch.bool), target)
+  env.step(torch.zeros(1, 6, 2))
+  since = env.state["car", "sinceTouch"][0]
+  assert since[0] < decision and (since[1:] > 0).all()                   # only blue0's clock was reset by the touch
+  env.close()
+
+def testStaggeredResetSpreadsMatchClocks():
+  env = makeEnv(16, observe=False)
+  env.reset(stagger=True)
+  clock = env.state["clock"]
+  assert (clock < env.ctx.matchTicks).all() and len(clock.unique()) > 8
+  env.reset()
+  assert (env.state["clock"] == 0).all()
+  env.close()
+
+def testStalledBallKicksOffWhenEnabled():
+  game = replace(cfg.GameConfig(), ballStallSeconds=0.5)
+  env = makeEnv(2, game=game, observe=False)
+  env.reset()
+  idle = torch.zeros(2, 2 * cfg.SceneConfig().carsPerTeam, 2)
+  decisions = math.ceil(0.5 / (game.actionRepeat / game.controlHz))
+  stalls = [env.step(idle)[2]["ballStall"].any().item() for _ in range(decisions + 1)]
+  assert not any(stalls[:decisions - 1]) and any(stalls)      # nobody moves the ball: kicked off after 0.5 s
+  env.close()
+
+# ---------- team size, kickoffs, perfect information ----------
+
+@pytest.mark.parametrize("teamSize", [1, 2, 4])
+def testAnyTeamSizeRunsAndObserves(teamSize):
+  env = makeEnv(2, teamSize=teamSize, nthread=0)
+  obs = env.reset()
+  assert env.state["car", "pos"].shape == (2, 2 * teamSize, 3)
+  assert obs.batch_size[0] == 2 * 2 * teamSize and env.obsBuilder.spec.mates == teamSize - 1
+  obs, reward, ev = env.step(torch.ones(2, 2 * teamSize, 2))
+  assert reward.shape == (2, 2 * teamSize)
+  env.close()
+
+def testStandardKickoffsAreRocketLeagueSpots():
+  env = makeEnv(1, teamSize=2, observe=False, nthread=0)
+  env.reset()
+  scale = cfg.ArenaConfig().length / cfg.RL_FIELD_LENGTH
+  pos, q = env.state["car", "pos"][0, :, :2], env.state["car", "quat"][0]
+  blue = torch.tensor(cfg.RL_KICKOFFS[:2]) * scale
+  torch.testing.assert_close(pos, torch.cat([blue, -blue]).float(), atol=1e-4, rtol=0)
+  heading = torch.stack([torch.cos(quat.yaw(q)), torch.sin(quat.yaw(q))], -1)
+  toBall = -pos / pos.norm(dim=-1, keepdim=True)
+  assert ((heading * toBall).sum(-1) > 0.999).all()                     # every car faces the ball
+  env.close()
+
+def testPerfectModeShowsTheTruth():
+  env = makeEnv(2, noise=True, randomize=True, perfect=True, observe=False, nthread=0)
+  env.reset()
+  for _ in range(5):
+    env.step(torch.ones(2, 6, 2))
+  torch.testing.assert_close(env.state["measured", "car", "pos"], env.state["car", "pos"])
+  torch.testing.assert_close(env.state["measured", "ball", "vel"], env.state["ball", "vel"])
+  assert (env.state["params", "latency"] == 0).all()
+  env.close()

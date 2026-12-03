@@ -29,11 +29,19 @@ def carXML(car: cfg.CarConfig) -> str:
   chassisMass = car.mass - 4 * car.wheelMass - 2 * car.knuckleMass
   if chassisMass <= 0:
     raise ValueError(f"wheels and knuckles ({4 * car.wheelMass + 2 * car.knuckleMass} kg) outweigh the car ({car.mass} kg)")
+  if not 0 < car.comHeight < car.axleDrop + car.wheelRadius + car.height / 2:
+    raise ValueError(f"comHeight {car.comHeight} m must be above the floor and below the chassis roof")
   if car.track / 2 + car.wheelRadius > car.width / 2 or car.wheelbase / 2 + car.wheelRadius > car.length / 2:
     raise ValueError("wheels stick out past the chassis collider in plan view; they would need wall and ball contacts")
 
   r, lim = car.wheelRadius, steerLimit(car)
+  # the chassis mass sits at comHeight above the floor, not at the box centre: a low centre of mass keeps the car
+  # sliding instead of rolling over in hard turns (rollover needs a lateral acceleration of g * track / 2 / comHeight)
+  comZ = car.comHeight - (car.axleDrop + r)
+  L, W, H = car.length, car.width, car.height
+  ixx, iyy, izz = chassisMass / 12 * (W * W + H * H), chassisMass / 12 * (L * L + H * H), chassisMass / 12 * (L * L + W * W)
   xf, xr, yl, z = car.wheelbase / 2, -car.wheelbase / 2, car.track / 2, -car.axleDrop
+  tyre, nose = car.width * 0.12, car.length * 0.08          # m, visual only: tyre half-width, nose stripe half-length
 
   def wheel(name, pos):
     p = " ".join(f"{v:.6g}" for v in pos)
@@ -43,7 +51,7 @@ def carXML(car: cfg.CarConfig) -> str:
           <geom name="Wheel{name}" type="sphere" size="{r:.6g}" mass="{car.wheelMass:.6g}" group="3"
                 contype="{WHEEL_CONTYPE}" conaffinity="{WHEEL_CONAFFINITY}" condim="3"
                 friction="0.01 0.005 0.0001"/>
-          <geom name="Tyre{name}" type="cylinder" size="{r:.6g} 0.025" zaxis="0 1 0" mass="0" contype="0" conaffinity="0" material="tyre"/>
+          <geom name="Tyre{name}" type="cylinder" size="{r:.6g} {tyre:.6g}" zaxis="0 1 0" mass="0" contype="0" conaffinity="0" material="tyre"/>
         </body>"""
 
   def knuckle(side, wheelName, y):
@@ -63,9 +71,10 @@ def carXML(car: cfg.CarConfig) -> str:
   </asset>
   <worldbody>
     <body name="Chassis">
-      <geom name="Chassis" type="box" size="{car.length / 2:.6g} {car.width / 2:.6g} {car.height / 2:.6g}" mass="{chassisMass:.6g}"
+      <inertial pos="0 0 {comZ:.6g}" mass="{chassisMass:.6g}" diaginertia="{ixx:.6g} {iyy:.6g} {izz:.6g}"/>
+      <geom name="Chassis" type="box" size="{car.length / 2:.6g} {car.width / 2:.6g} {car.height / 2:.6g}" mass="0"
             contype="0" conaffinity="0"/>
-      <geom name="Nose" type="box" pos="{car.length / 2 - 0.04:.6g} 0 {car.height / 2:.6g}" size="0.04 {car.width / 4:.6g} 0.005"
+      <geom name="Nose" type="box" pos="{car.length / 2 - nose:.6g} 0 {car.height / 2:.6g}" size="{nose:.6g} {car.width / 4:.6g} {car.height * 0.06:.6g}"
             mass="0" contype="0" conaffinity="0" material="nose"/>{knuckle("L", "FL", yl)}{knuckle("R", "FR", -yl)}{wheel("RL", (xr, yl, z))}{wheel("RR", (xr, -yl, z))}
     </body>
   </worldbody>

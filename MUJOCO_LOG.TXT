@@ -18,3 +18,191 @@ WARNING Sat Oct 31 11:46:44 2026: Nan, Inf or huge value in QACC at DOF 66. The 
 
 WARNING Sat Oct 31 11:47:15 2026: Nan, Inf or huge value in QACC at DOF 66. The simulation is unstable. Time = 369.0710.
 
+WARNING Sat Oct 31 14:37:58 2026: Nan, Inf or huge value in QACC at DOF 18. The simulation is unstable. Time = 7.6680.
+
+WARNING Sat Oct 31 14:38:32 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 17.9960.
+
+WARNING Sat Oct 31 14:38:40 2026: Nan, Inf or huge value in QACC at DOF 66. The simulation is unstable. Time = 19.8530.
+
+WARNING Sat Oct 31 14:41:42 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 15.3210.
+
+WARNING Sat Oct 31 14:42:44 2026: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 96.4500.
+
+WARNING Sat Oct 31 14:46:43 2026: Nan, Inf or huge value in QACC at DOF 30. The simulation is unstable. Time = 174.2730.
+
+WARNING Sat Oct 31 14:46:46 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 175.3910.
+
+WARNING Sat Oct 31 14:47:18 2026: Nan, Inf or huge value in QACC at DOF 44. The simulation is unstable. Time = 185.8430.
+
+WARNING Sat Oct 31 14:47:50 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 195.1180.
+
+WARNING Sat Oct 31 14:47:59 2026: Nan, Inf or huge value in QACC at DOF 8. The simulation is unstable. Time = 197.9050.
+
+WARNING Sat Oct 31 14:47:59 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 198.0270.
+
+WARNING Sat Oct 31 14:49:16 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 224.5380.
+
+WARNING Sat Oct 31 14:49:17 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 205.2030.
+
+WARNING Sat Oct 31 14:50:32 2026: Nan, Inf or huge value in QACC at DOF 10. The simulation is unstable. Time = 249.4270.
+
+WARNING Sat Oct 31 14:50:52 2026: Nan, Inf or huge value in QACC at DOF 10. The simulation is unstable. Time = 256.0950.
+
+WARNING Sat Oct 31 14:50:54 2026: Nan, Inf or huge value in QACC at DOF 54. The simulation is unstable. Time = 256.5780.
+
+WARNING Sat Oct 31 14:50:54 2026: Nan, Inf or huge value in QACC at DOF 6. The simulation is unstable. Time = 256.8630.
+
+WARNING Sat Oct 31 14:50:57 2026: Nan, Inf or huge value in QACC at DOF 66. The simulation is unstable. Time = 257.3540.
+
+WARNING Sat Oct 31 14:51:35 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 68.6380.
+
+WARNING Sat Oct 31 14:51:59 2026: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 276.9580.
+
+WARNING Sat Oct 31 14:52:25 2026: Nan, Inf or huge value in QACC at DOF 66. The simulation is unstable. Time = 286.0010.
+
+WARNING Sat Oct 31 14:52:50 2026: Nan, Inf or huge value in QACC at DOF 58. The simulation is unstable. Time = 295.2910.
+
+WARNING Sat Oct 31 14:52:53 2026: Nan, Inf or huge value in QACC at DOF 54. The simulation is unstable. Time = 295.8860.
+
+WARNING Sat Oct 31 14:52:54 2026: Nan, Inf or huge value in QACC at DOF 42. The simulation is unstable. Time = 296.0600.
+
+WARNING Sat Oct 31 14:53:59 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 317.4410.
+
+WARNING Sat Oct 31 14:54:22 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 325.7100.
+
+WARNING Sat Oct 31 14:55:17 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 344.8860.
+
+WARNING Sat Oct 31 14:55:25 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 345.7980.
+
+WARNING Sat Oct 31 14:55:49 2026: Nan, Inf or huge value in QACC at DOF 42. The simulation is unstable. Time = 354.2560.
+
+WARNING Sat Oct 31 14:55:56 2026: Nan, Inf or huge value in QACC at DOF 42. The simulation is unstable. Time = 31.2850.
+
+WARNING Sat Oct 31 14:56:26 2026: Nan, Inf or huge value in QACC at DOF 66. The simulation is unstable. Time = 110.8110.
+
+WARNING Sat Oct 31 14:56:26 2026: Nan, Inf or huge value in QACC at DOF 70. The simulation is unstable. Time = 367.7910.
+
+WARNING Sat Oct 31 14:56:28 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 368.4940.
+
+WARNING Sat Oct 31 14:56:52 2026: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 377.0410.
+
+WARNING Sat Oct 31 14:57:13 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 96.6390.
+
+WARNING Sat Oct 31 14:57:14 2026: Nan, Inf or huge value in QACC at DOF 47. The simulation is unstable. Time = 98.3180.
+
+WARNING Sat Oct 31 14:57:14 2026: Nan, Inf or huge value in QACC at DOF 56. The simulation is unstable. Time = 98.3960.
+
+WARNING Sat Oct 31 14:57:15 2026: Nan, Inf or huge value in QACC at DOF 34. The simulation is unstable. Time = 100.0280.
+
+WARNING Sat Oct 31 14:57:47 2026: Nan, Inf or huge value in QACC at DOF 30. The simulation is unstable. Time = 27.9710.
+
+WARNING Sat Oct 31 14:58:01 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 400.5810.
+
+WARNING Sat Oct 31 14:58:25 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 409.6160.
+
+WARNING Sat Oct 31 14:59:03 2026: Nan, Inf or huge value in QACC at DOF 21. The simulation is unstable. Time = 106.1660.
+
+WARNING Sat Oct 31 14:59:09 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 424.4000.
+
+WARNING Sat Oct 31 14:59:42 2026: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 212.2320.
+
+WARNING Sat Oct 31 14:59:47 2026: Nan, Inf or huge value in QACC at DOF 32. The simulation is unstable. Time = 438.0390.
+
+WARNING Sat Oct 31 14:59:51 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 439.6130.
+
+WARNING Sat Oct 31 15:00:12 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 447.6160.
+
+WARNING Sat Oct 31 15:01:44 2026: Nan, Inf or huge value in QACC at DOF 7. The simulation is unstable. Time = 479.9700.
+
+WARNING Sat Oct 31 15:02:34 2026: Nan, Inf or huge value in QACC at DOF 66. The simulation is unstable. Time = 497.9160.
+
+WARNING Sat Oct 31 15:03:02 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 506.7510.
+
+WARNING Sat Oct 31 15:03:31 2026: Nan, Inf or huge value in QACC at DOF 6. The simulation is unstable. Time = 80.7960.
+
+WARNING Sat Oct 31 15:05:47 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 565.5890.
+
+WARNING Sat Oct 31 15:06:48 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 586.6690.
+
+WARNING Sat Oct 31 15:06:54 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 588.8770.
+
+WARNING Sat Oct 31 15:08:10 2026: Nan, Inf or huge value in QACC at DOF 54. The simulation is unstable. Time = 155.2130.
+
+WARNING Sat Oct 31 15:08:11 2026: Nan, Inf or huge value in QACC at DOF 42. The simulation is unstable. Time = 156.7740.
+
+WARNING Sat Oct 31 15:08:56 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 628.5550.
+
+WARNING Sat Oct 31 15:09:18 2026: Nan, Inf or huge value in QACC at DOF 19. The simulation is unstable. Time = 635.6290.
+
+WARNING Sat Oct 31 15:09:28 2026: Nan, Inf or huge value in QACC at DOF 6. The simulation is unstable. Time = 639.6760.
+
+WARNING Sat Oct 31 15:09:44 2026: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 645.3850.
+
+WARNING Sat Oct 31 15:09:51 2026: Nan, Inf or huge value in QACC at DOF 59. The simulation is unstable. Time = 648.6310.
+
+WARNING Sat Oct 31 15:10:28 2026: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 660.6430.
+
+WARNING Sat Oct 31 15:10:43 2026: Nan, Inf or huge value in QACC at DOF 18. The simulation is unstable. Time = 666.4300.
+
+WARNING Sat Oct 31 15:10:52 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 669.5520.
+
+WARNING Sat Oct 31 15:11:54 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 465.9880.
+
+WARNING Sat Oct 31 15:11:57 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 75.8180.
+
+WARNING Sat Oct 31 15:11:57 2026: Nan, Inf or huge value in QACC at DOF 21. The simulation is unstable. Time = 175.6090.
+
+WARNING Sat Oct 31 15:12:23 2026: Nan, Inf or huge value in QACC at DOF 21. The simulation is unstable. Time = 700.1260.
+
+WARNING Sat Oct 31 15:12:49 2026: Nan, Inf or huge value in QACC at DOF 37. The simulation is unstable. Time = 709.7010.
+
+WARNING Sat Oct 31 15:12:50 2026: Nan, Inf or huge value in QACC at DOF 20. The simulation is unstable. Time = 710.1720.
+
+WARNING Sat Oct 31 15:13:16 2026: Nan, Inf or huge value in QACC at DOF 18. The simulation is unstable. Time = 28.6790.
+
+WARNING Sat Oct 31 15:13:48 2026: Nan, Inf or huge value in QACC at DOF 8. The simulation is unstable. Time = 187.2500.
+
+WARNING Sat Oct 31 15:13:49 2026: Nan, Inf or huge value in QACC at DOF 18. The simulation is unstable. Time = 90.5650.
+
+WARNING Sat Oct 31 15:14:34 2026: Nan, Inf or huge value in QACC at DOF 42. The simulation is unstable. Time = 745.3130.
+
+WARNING Sat Oct 31 15:15:34 2026: Nan, Inf or huge value in QACC at DOF 18. The simulation is unstable. Time = 767.3320.
+
+WARNING Sat Oct 31 15:15:55 2026: Nan, Inf or huge value in QACC at DOF 6. The simulation is unstable. Time = 13.8460.
+
+WARNING Sat Oct 31 15:16:05 2026: Nan, Inf or huge value in QACC at DOF 6. The simulation is unstable. Time = 13.8460.
+
+WARNING Sat Oct 31 15:16:15 2026: Nan, Inf or huge value in QACC at DOF 6. The simulation is unstable. Time = 13.8460.
+
+WARNING Sat Oct 31 15:16:24 2026: Nan, Inf or huge value in QACC at DOF 6. The simulation is unstable. Time = 13.8460.
+
+WARNING Sat Oct 31 15:16:48 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 788.7050.
+
+WARNING Sat Oct 31 15:16:50 2026: Nan, Inf or huge value in QACC at DOF 21. The simulation is unstable. Time = 789.3500.
+
+WARNING Sat Oct 31 15:19:09 2026: Nan, Inf or huge value in QACC at DOF 56. The simulation is unstable. Time = 826.3060.
+
+WARNING Sat Oct 31 15:19:10 2026: Nan, Inf or huge value in QACC at DOF 66. The simulation is unstable. Time = 827.2200.
+
+WARNING Sat Oct 31 15:19:27 2026: Nan, Inf or huge value in QACC at DOF 22. The simulation is unstable. Time = 411.2640.
+
+WARNING Sat Oct 31 15:20:10 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 15.4070.
+
+WARNING Sat Oct 31 15:20:11 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 16.0830.
+
+WARNING Sat Oct 31 15:20:14 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 17.1960.
+
+WARNING Sat Oct 31 15:21:18 2026: Nan, Inf or huge value in QACC at DOF 33. The simulation is unstable. Time = 15.4070.
+
+WARNING Sat Oct 31 15:21:18 2026: Nan, Inf or huge value in QACC at DOF 34. The simulation is unstable. Time = 15.4070.
+
+WARNING Sat Oct 31 15:21:18 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 16.0830.
+
+WARNING Sat Oct 31 15:21:18 2026: Nan, Inf or huge value in QPOS at DOF 7. The simulation is unstable. Time = 16.0820.
+
+WARNING Sat Oct 31 15:21:18 2026: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 16.0830.
+
+WARNING Sat Oct 31 15:21:18 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 17.1960.
+
+WARNING Sat Oct 31 15:21:19 2026: Nan, Inf or huge value in QACC at DOF 45. The simulation is unstable. Time = 17.1960.
+

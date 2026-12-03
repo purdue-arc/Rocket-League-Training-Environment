@@ -11,7 +11,7 @@ class Ctx:
   arena: cfg.ArenaConfig
   ballRadius: float                        # m
   carsPerTeam: int                         # P
-  spawnHeights: Tensor                     # (V,) m, chassis centre height on its wheels, per car variant
+  spawnHeights: Tensor                     # (V, 2P) m, chassis centre height on its wheels, per variant and car
   matchTicks: int                          # control ticks per match
 
   @property

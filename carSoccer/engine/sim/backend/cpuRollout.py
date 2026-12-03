@@ -44,6 +44,7 @@ class CpuRolloutBackend:
     self.ctrl = torch.from_numpy(self.control[:, 0, :model.nu])
     self.xfrc = torch.from_numpy(self.control[:, 0, model.nu:].reshape(numWorlds, model.nbody, 6))
 
+    self.physicsReset = torch.zeros(numWorlds, dtype=torch.bool)   # worlds MuJoCo reset itself last step (instability)
     self.sensorPeak = np.zeros((numWorlds, model.nsensordata))
     self.sensordata = torch.from_numpy(self.sensorPeak)
     self.outState, self.outSensor = None, None
@@ -58,9 +59,12 @@ class CpuRolloutBackend:
       self.outState = np.empty((self.numWorlds, nsub, self.stateNp.shape[1]))
       self.outSensor = np.empty((self.numWorlds, nsub, self.model.nsensordata))
 
+    timeBefore = self.stateNp[:, 0].copy()
     self.pool.rollout(self.models, self.datas, self.stateNp, self.control, control_spec=CONTROL_SPEC,
                       nstep=nsub, state=self.outState, sensordata=self.outSensor)
     self.stateNp[:] = self.outState[:, -1]   # in place, so the qpos / qvel views stay valid
+    # on a numerical blow-up MuJoCo warns and resets that world to its reference pose, which sends its clock back
+    self.physicsReset = torch.from_numpy(self.stateNp[:, 0] < timeBefore)
     np.max(self.outSensor, axis=1, out=self.sensorPeak)
 
   def writeState(self, mask: Tensor, qpos: Tensor, qvel: Tensor) -> None:

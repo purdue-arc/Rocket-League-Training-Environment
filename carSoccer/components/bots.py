@@ -5,12 +5,14 @@ from carSoccer.engine import quat
 from carSoccer.engine.base import GameState
 
 def chaseBall(state: GameState, ctx: Ctx) -> Tensor:
-  """Scripted bot for every car: drive to a point just behind the ball on the line to the opponent goal. (N, 2P, 2)."""
+  """Scripted bot for every car: drive at a point behind the ball on the line to the opponent goal, which slides onto
+  the ball as the car closes in, so the car drives through it toward the goal. (N, 2P, 2)."""
   car, ball = state["measured", "car"], state["measured", "ball"]
   goalX = ctx.teamSign() * ctx.arena.length / 2                                         # (2P,) opponent goal line
   toGoal = torch.stack([goalX - ball["pos"][:, None, 0], -ball["pos"][:, None, 1].expand(-1, goalX.shape[0])], -1)
   toGoal = toGoal / toGoal.norm(dim=-1, keepdim=True).clamp_min(1e-6)
-  aim = ball["pos"][:, None, :2] - toGoal * (ctx.ballRadius + 0.3)
+  toBall = (ball["pos"][:, None, :2] - car["pos"][..., :2]).norm(dim=-1, keepdim=True)
+  aim = ball["pos"][:, None, :2] - toGoal * 3 * ctx.ballRadius * (toBall / 2).clamp(max=1)   # behind the ball, sliding onto it up close
   d = aim - car["pos"][..., :2]
   bearing = torch.remainder(torch.atan2(d[..., 1], d[..., 0]) - quat.yaw(car["quat"]) + math.pi, 2 * math.pi) - math.pi
   steer = (2 * bearing).clamp(-1, 1)

@@ -16,9 +16,12 @@ def latchGoals(inGoal: Tensor, latch: Tensor) -> tuple[Tensor, Tensor]:
   return goal, latch | inGoal.any(-1)
 
 def ballOut(ballPos: Tensor, arena: cfg.ArenaConfig, margin: float) -> Tensor:
-  """(N,) bool: ball left the arena box (goals included) by more than margin, or fell through the floor."""
+  """(N,) bool: ball is more than margin past a side wall, past an end wall beside the goal mouth, behind a goal,
+  or through the floor. With an open top this is how a ball cleared over a wall ends up."""
   x, y, z = ballPos.unbind(-1)
-  return (x.abs() > arena.length / 2 + arena.goalDepth + margin) | (y.abs() > arena.width / 2 + margin) | (z < -margin)
+  X, Y = arena.length / 2, arena.width / 2
+  besideGoal = (x.abs() > X + margin) & (y.abs() > arena.goalWidth / 2)
+  return besideGoal | (x.abs() > X + arena.goalDepth + margin) | (y.abs() > Y + margin) | (z < -margin)
 
 def flipped(carQuat: Tensor, threshold: float) -> Tensor:
   """(N, 2P) bool: car on its side or roof."""

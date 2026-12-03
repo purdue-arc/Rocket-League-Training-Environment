@@ -2,7 +2,7 @@ import math, torch, carSoccer.config as cfg
 from torch import Tensor
 
 def ackermannSplit(steer: Tensor, wheelbase: Tensor, track: Tensor) -> tuple[Tensor, Tensor]:
-  """Centre steer angle (N, 2P) rad -> (left, right) wheel angles; wheelbase and track are (N, 1) m per world."""
+  """Centre steer angle (N, 2P) rad -> (left, right) wheel angles; wheelbase and track are m, per car (N, 2P)."""
   t = torch.tan(steer)
   return torch.atan(wheelbase * t / (wheelbase - track / 2 * t)), torch.atan(wheelbase * t / (wheelbase + track / 2 * t))
 

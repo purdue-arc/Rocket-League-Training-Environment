@@ -10,7 +10,9 @@ import argparse
 from dataclasses import replace
 
 import carSoccer.config as cfg
+from carSoccer.cli import STARTS, addModeArgs, addSettingsArgs, describe, settingsFromArgs
 from carSoccer.env import makeEnv
+from carSoccer.learn.checkpoints import playModes
 from carSoccer.learn.play import evaluate, makeController
 
 def main():
@@ -20,12 +22,23 @@ def main():
   parser.add_argument("--matches", type=int, default=32)
   parser.add_argument("--worlds", type=int, default=32)
   parser.add_argument("--seconds", type=float, default=60.0, help="match length")
-  parser.add_argument("--realistic", action="store_true", help="randomised cars and physics, noisy sensors")
+  parser.add_argument("--realistic", action="store_true", default=None, help="randomised cars and physics, noisy sensors")
   parser.add_argument("--seed", type=int, default=123)
+  addModeArgs(parser)
+  addSettingsArgs(parser)
   args = parser.parse_args()
 
-  game = replace(cfg.GameConfig(), matchSeconds=args.seconds)
-  env = makeEnv(args.worlds, game=game, randomize=args.realistic, noise=args.realistic, seed=args.seed)
+  modes = playModes(args.policy)                # a checkpoint is evaluated the way it trained, unless a flag says otherwise
+  scene, game, reward = cfg.applySettings(list(modes["settings"]) + settingsFromArgs(args),
+                                          game=replace(cfg.GameConfig(), matchSeconds=args.seconds))
+  print(describe(scene))
+  realistic = args.realistic
+  env = makeEnv(args.worlds, sceneCfg=scene, game=game, seed=args.seed, rewardWeights=reward,
+                randomize=modes["randomize"] if realistic is None else realistic,
+                noise=modes["noise"] if realistic is None else realistic,
+                perfect=modes["perfect"] if args.perfect is None else args.perfect,
+                teamSize=modes["teamSize"] if args.team_size is None else args.team_size,
+                scatterProb=STARTS[args.starts] if args.starts else modes["scatterProb"])
   result = evaluate(env, makeController(args.policy, env), makeController(args.opponent, env), args.matches)
   env.close()
   print(f"{args.policy} (blue) vs {args.opponent} (orange), {args.matches} x {args.seconds:.0f} s matches")

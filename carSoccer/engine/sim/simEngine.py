@@ -44,10 +44,11 @@ class SimEngine:
     self.ballVelIdx, self.ballAngIdx = L.ballQvel + r3, L.ballQvel + 3 + r3
     self.steerIdx = L.steerQpos.flatten()
 
-    # car geometry per variant (V, 4): wheelbase, track, max steer, spawn height; gathered per world by refreshGeometry
-    self.geometryTable = torch.tensor([[g.wheelbase, g.track, g.maxSteer, g.spawnHeight] for g in L.geometry], device=dev)
-    self.spawnHeights = self.geometryTable[:, 3]
-    self.steerSign = L.geometry[0].steerSign
+    # car geometry per variant and car (V, 2P, 4): wheelbase, track, max steer, spawn height; gathered by refreshGeometry
+    self.geometryTable = torch.tensor([[[g.wheelbase, g.track, g.maxSteer, g.spawnHeight] for g in lineup]
+                                       for lineup in L.geometry], device=dev)
+    self.spawnHeights = self.geometryTable[..., 3]
+    self.steerSign = L.geometry[0][0].steerSign
     # parameter packs stacked over variants, (V, ...) float64, the base for every per-world model write
     self.packs = {k: torch.from_numpy(np.stack([p[k] for p in scene.variants])) for k in scene.variants[0]}
 
@@ -108,7 +109,10 @@ class SimEngine:
     inGoal = rules.ballInGoal(self.state["ball", "pos"], self.sceneCfg.arena, self.sceneCfg.ball.radius)
     goal, self.goalLatch = rules.latchGoals(inGoal, self.goalLatch)
     events["goal"] = goal
-    events["ballTouch"] = self.backend.sensordata[:, L.touchSensor] > 0
+    events["ballTouch"] = touch = self.backend.sensordata[:, L.touchSensor] > 0
+    since = self.state["car", "sinceTouch"]
+    self.state["car", "sinceTouch"] = torch.where(touch, torch.zeros_like(since), since + dt)
+    events["physicsReset"] = self.backend.physicsReset
     events["ballOut"] = rules.ballOut(self.state["ball", "pos"], self.sceneCfg.arena, game.ballOutMargin)
     events["flipped"] = isFlipped = rules.flipped(self.state["car", "quat"], game.flippedUp)
     upright = self.state["car", "uprightTime"]
@@ -159,7 +163,7 @@ class SimEngine:
     carMask = mask[:, None].expand(-1, 2 * self.P)
     self.writeBodies(carMask, mask, target, resetJoints=mask)
     maskedAssign(self.state, target.exclude("car", "ball", "measured", "params"), mask)
-    maskedAssign(self.state["car"], target["car"].select("uprightTime"), mask)
+    maskedAssign(self.state["car"], target["car"].select("uprightTime", "sinceTouch"), mask)
     m2 = mask[:, None]
     self.throttle = torch.where(m2, torch.zeros_like(self.throttle), self.throttle)
     self.steerAngle = torch.where(m2, torch.zeros_like(self.steerAngle), self.steerAngle)
@@ -173,7 +177,7 @@ class SimEngine:
     car = self.state["car"]
     target = self.state.clone()
     pos = car["pos"].clone()
-    pos[..., 2] = self.worldSpawnHeight[:, None] + 0.02
+    pos[..., 2] = self.carSpawnHeight + 0.02
     target["car", "pos"] = pos
     target["car", "quat"] = quat.fromYaw(quat.yaw(car["quat"]))
     target["car", "vel"] = torch.zeros_like(car["vel"])
@@ -219,9 +223,8 @@ class SimEngine:
     return fields
 
   def refreshGeometry(self) -> None:
-    g = self.geometryTable[self.state["params", "variant"]]
-    self.wheelbase, self.track, self.maxSteer = g[:, 0:1], g[:, 1:2], g[:, 2:3]
-    self.worldSpawnHeight = g[:, 3]
+    g = self.geometryTable[self.state["params", "variant"]]                # (N, 2P, 4), one row per car
+    self.wheelbase, self.track, self.maxSteer, self.carSpawnHeight = g.unbind(-1)
 
   def close(self) -> None:
     self.backend.close()

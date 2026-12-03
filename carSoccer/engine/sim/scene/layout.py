@@ -25,9 +25,9 @@ class Layout:
   carBodies: list[list[int]]                 # body ids of each car, for mass randomisation
   touchSensor: Tensor                        # (2P,) sensordata address of each car's ball-contact flag
   pairIds: dict[str, list[int]]              # pairing name -> pair indices
-  geometry: list[CarGeometry]                # per variant; index 0 is nominal
+  geometry: list[list[CarGeometry]]          # [variant][car]; variant 0 is nominal
 
-def buildLayout(model: mujoco.MjModel, carsPerTeam: int, pairNames: dict[str, list[str]], geometry: list[CarGeometry]) -> Layout:
+def buildLayout(model: mujoco.MjModel, carsPerTeam: int, pairNames: dict[str, list[str]], geometry: list[list[CarGeometry]]) -> Layout:
   def obj(kind, name):
     i = mujoco.mj_name2id(model, kind, name)
     if i < 0:

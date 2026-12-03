@@ -109,7 +109,9 @@ def testSensorPeakCatchesContactWithinSubsteps(scene):
   backend = CpuRolloutBackend(scene.model, 1, nthread=1)
   L, c, r = scene.layout, cfg.CarConfig(), cfg.BallConfig().radius
   qpos, qvel = backend.qpos.clone(), backend.qvel.clone()
-  qpos[0, L.ballQpos:L.ballQpos + 3] = torch.tensor([-2, -1.5 - c.width / 2 - r - 0.001, r])
+  q = L.carQpos[0]
+  x, y = qpos[0, q].item(), qpos[0, q + 1].item()                  # beside blue0, where the scene compiled it
+  qpos[0, L.ballQpos:L.ballQpos + 3] = torch.tensor([x, y - c.width / 2 - r - 0.001, r])
   qvel[0, L.ballQvel + 1] = 3.0
   backend.writeState(torch.ones(1, dtype=torch.bool), qpos, qvel)
   backend.step(torch.zeros(1, scene.model.nu, dtype=torch.float64), None, 20)

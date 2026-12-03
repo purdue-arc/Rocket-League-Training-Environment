@@ -7,6 +7,8 @@ from carSoccer.components.obs.frames import egoFrame, teamFrame, teamYaw
 from carSoccer.engine import quat
 from carSoccer.engine.base import GameState, emptyGameState
 
+SINCE_TOUCH_SCALE = 10.0                   # s; time since touch is observed as a fraction of this, capped at 1
+
 @dataclass(frozen=True)
 class ObsSpec:
   """Entity names and feature sizes, so models never hard-code input sizes."""
@@ -37,8 +39,8 @@ class EntityCarObs(ObsBuilder):
     P, C = ctx.carsPerTeam, 2 * ctx.carsPerTeam
     team = torch.arange(C) // P
     others = [[j for j in range(C) if j != i] for i in range(C)]
-    self.mateIdx = torch.tensor([[j for j in others[i] if team[j] == team[i]] for i in range(C)], device=ctx.device)
-    self.oppIdx = torch.tensor([[j for j in range(C) if team[j] != team[i]] for i in range(C)], device=ctx.device)
+    self.mateIdx = torch.tensor([[j for j in others[i] if team[j] == team[i]] for i in range(C)], dtype=torch.long, device=ctx.device)
+    self.oppIdx = torch.tensor([[j for j in range(C) if team[j] != team[i]] for i in range(C)], dtype=torch.long, device=ctx.device)   # long even when empty (1v1)
     self.slot = (torch.arange(C, device=ctx.device) % P)
     self.sign = ctx.teamSign()
     self.scale = torch.tensor([ctx.arena.length / 2, ctx.arena.width / 2], device=ctx.device)
@@ -84,6 +86,7 @@ class EntityCarObs(ObsBuilder):
       car["angvel"][..., 2:],                                                     # yaw rate: same in both team frames
       car["steer"][..., None],
       quat.upZ(car["quat"])[..., None],
+      (car["sinceTouch"] / SINCE_TOUCH_SCALE).clamp(max=1)[..., None],          # how long since I last touched the ball
       myPos / self.scale, torch.cos(myYaw)[..., None], torch.sin(myYaw)[..., None],
     ], -1)
     score = state["score"].float()

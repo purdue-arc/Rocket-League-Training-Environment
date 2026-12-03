@@ -6,7 +6,7 @@ from torch import Tensor
 
 # GameState: a TensorDict in the world frame, batch [N]
 #   car.pos (N, 2P, 3)  car.quat (N, 2P, 4)  car.vel / car.angvel (N, 2P, 3, world frame)
-#   car.steer (N, 2P)   car.uprightTime (N, 2P) s flipped
+#   car.steer (N, 2P)   car.uprightTime (N, 2P) s flipped   car.sinceTouch (N, 2P) s since this car last touched the ball
 #   ball.pos / ball.vel / ball.angvel (N, 3)
 #   score (N, 2) blue, orange    clock (N,) env steps since this match's kickoff
 #   params.variant / params.latency (N,)
@@ -20,7 +20,7 @@ def emptyGameState(numWorlds: int, carsPerTeam: int, device: torch.device) -> Ga
   car = TensorDict({
     "pos": torch.zeros(N, C, 3, **f), "quat": torch.zeros(N, C, 4, **f),
     "vel": torch.zeros(N, C, 3, **f), "angvel": torch.zeros(N, C, 3, **f),
-    "steer": torch.zeros(N, C, **f), "uprightTime": torch.zeros(N, C, **f),
+    "steer": torch.zeros(N, C, **f), "uprightTime": torch.zeros(N, C, **f), "sinceTouch": torch.zeros(N, C, **f),
   }, batch_size=[N])
   ball = TensorDict({"pos": torch.zeros(N, 3, **f), "vel": torch.zeros(N, 3, **f), "angvel": torch.zeros(N, 3, **f)}, batch_size=[N])
   params = TensorDict({
@@ -42,6 +42,8 @@ def emptyEvents(numWorlds: int, carsPerTeam: int, device: torch.device) -> StepE
     "goal": torch.zeros(N, 2, **b), "ballTouch": torch.zeros(N, C, **b), "ballOut": torch.zeros(N, **b),
     "kickoff": torch.zeros(N, **b), "flipped": torch.zeros(N, C, **b),
     "done": torch.zeros(N, **b), "truncated": torch.zeros(N, **b),
+    "physicsReset": torch.zeros(N, **b),     # MuJoCo reset the world after an instability; the env kicks off again
+    "ballStall": torch.zeros(N, **b),        # the ball has barely moved for GameConfig.ballStallSeconds; the env kicks off again
   }, batch_size=[N])
 
 def maskedAssign(dst: TensorDict, src: TensorDict, mask: Tensor) -> None:

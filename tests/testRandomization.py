@@ -23,14 +23,19 @@ def testVariantsShareStructureAndDifferInParameters(scene):
   assert all(p.keys() == scene.variants[0].keys() for p in scene.variants)
   masses = {round(float(p["body_mass"][scene.layout.carBodies[0]].sum()), 4) for p in scene.variants}
   assert len(masses) == V                                    # every variant weighs something different
-  assert len({g.wheelbase for g in scene.layout.geometry}) == V
+  assert len({lineup[0].wheelbase for lineup in scene.layout.geometry}) == V
+
+def testEveryCarInAVariantHasItsOwnBody(scene):
+  for lineup, cars in zip(scene.layout.geometry[1:], scene.cars[1:]):
+    assert len({c.mass for c in cars}) == 6
+    assert len({round(g.wheelbase, 6) for g in lineup}) == 6
 
 def testVariantZeroIsNominal(scene):
-  assert scene.cars[0] == cfg.CarConfig()
+  assert scene.cars[0] == [cfg.CarConfig()] * 6
   np.testing.assert_array_equal(scene.variants[0]["geom_size"], scene.model.geom_size)
 
 def testVariantWheelsStayUnderChassis():
-  for car in variants.sampleCars(cfg.CarConfig(), replace(cfg.VariantConfig(), count=50, seed=3)):
+  for car in [c for lineup in variants.sampleCars(cfg.CarConfig(), replace(cfg.VariantConfig(), count=50, seed=3), 6) for c in lineup]:
     assert car.track / 2 + car.wheelRadius <= car.width / 2 and car.wheelbase / 2 + car.wheelRadius <= car.length / 2
 
 def testStructureCheckRejectsDifferentModels(scene):
@@ -43,7 +48,7 @@ def testSetParamsAppliesVariantToOneWorld(scene):
   models, chassis = engine.backend.models, scene.layout.carBodies[0][0]
   assert models[0] is scene.model
   assert models[1].body_mass[chassis] == pytest.approx(scene.variants[3]["body_mass"][chassis])
-  assert engine.wheelbase[:, 0].tolist() == pytest.approx([scene.layout.geometry[0].wheelbase, scene.layout.geometry[3].wheelbase])
+  assert engine.wheelbase[:, 0].tolist() == pytest.approx([scene.layout.geometry[0][0].wheelbase, scene.layout.geometry[3][0].wheelbase])
   engine.close()
 
 # ---------- physics randomisation ----------
@@ -64,7 +69,7 @@ def testRandomPhysicsReachesTheModel():
     g = contacts.PAIRINGS.index("ballWall")
     expected = ball.contactSolref(p["restitution"][w, g].item(), cfg.SimConfig())
     np.testing.assert_allclose(model.pair_solref[L.pairIds["ballWall"][0]], expected, rtol=1e-4)
-    drive, stall = int(L.driveAct[4, 0]), env.engine.scene.cars[p["variant"][w]].stallTorque
+    drive, stall = int(L.driveAct[4, 0]), env.engine.scene.cars[p["variant"][w]][4].stallTorque
     assert model.actuator_gainprm[drive, 0] == pytest.approx(stall * p["motorStrength"][w, 4].item(), rel=1e-5)
   r = cfg.RandomizationConfig()
   assert ((p["latency"] >= r.latencyTicks[0]) & (p["latency"] <= r.latencyTicks[1])).all()
@@ -85,7 +90,7 @@ def testKickoffUsesVariantSpawnHeight():
   env = makeEnv(8, randomize=True, nthread=2, observe=False)
   env.reset()
   heights = env.ctx.spawnHeights[env.state["params", "variant"]]
-  torch.testing.assert_close(env.state["car", "pos"][..., 2], heights[:, None].expand(8, 6), atol=1e-6, rtol=0)
+  torch.testing.assert_close(env.state["car", "pos"][..., 2], heights, atol=1e-6, rtol=0)
   env.close()
 
 # ---------- sensors ----------
@@ -130,3 +135,21 @@ def testRealisticNoiseIsSmallAndBallNoisier():
   carStd, ballStd = m["car", "pos"].std().item(), m["ball", "pos"].std().item()
   assert 0.005 < carStd < 0.02 and ballStd > carStd
   assert quat.upZ(m["car", "quat"]).min() > 0.999            # heading noise is about z only
+
+# ---------- start states ----------
+
+def testScatteredStartsBeginInMotion():
+  env = makeEnv(64, scatterProb=1.0, nthread=4, observe=False, seed=2)
+  env.reset()
+  s = env.state
+  assert (s["car", "vel"][..., :2].norm(dim=-1) > 0.1).float().mean() > 0.8
+  assert (s["ball", "vel"][:, :2].norm(dim=-1) > 0.1).float().mean() > 0.8
+  airborne = (s["ball", "pos"][:, 2] > cfg.BallConfig().radius + 0.05).float().mean()
+  assert 0.05 < airborne < 0.4
+  env.close()
+
+def testStandardKickoffStartsAtRest():
+  env = makeEnv(4, scatterProb=0.0, nthread=0, observe=False)
+  env.reset()
+  assert env.state["car", "vel"].abs().max() == 0 and env.state["ball", "vel"].abs().max() == 0
+  env.close()

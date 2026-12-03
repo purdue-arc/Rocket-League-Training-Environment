@@ -11,19 +11,20 @@ def scaleCar(car: cfg.CarConfig, size: float, wheel: float, mass: float, motor: 
   """One car variant. The wheel radius is clamped so the chassis still covers the wheels in plan view."""
   scaled = replace(
     car, length=car.length * size, width=car.width * size, height=car.height * size,
-    wheelbase=car.wheelbase * size, track=car.track * size, axleDrop=car.axleDrop * size,
+    wheelbase=car.wheelbase * size, track=car.track * size, axleDrop=car.axleDrop * size, comHeight=car.comHeight * size,
     mass=car.mass * mass, wheelMass=car.wheelMass * mass, knuckleMass=car.knuckleMass * mass,
     stallTorque=car.stallTorque * motor,
   )
   maxRadius = min(scaled.width - scaled.track, scaled.length - scaled.wheelbase) / 2 - 0.002
   return replace(scaled, wheelRadius=min(car.wheelRadius * wheel, maxRadius))
 
-def sampleCars(car: cfg.CarConfig, variants: cfg.VariantConfig) -> list[cfg.CarConfig]:
-  """variants.count car configs drawn once from variants.seed; index 0 is the nominal car."""
+def sampleCars(car: cfg.CarConfig, variants: cfg.VariantConfig, numCars: int) -> list[list[cfg.CarConfig]]:
+  """variants.count line-ups of numCars cars, drawn once from variants.seed: every car of every variant is its own
+  random body, so the six cars on the field differ. Variant 0 is all nominal."""
   rng = random.Random(variants.seed)
   draw = lambda bounds: rng.uniform(*bounds)
-  return [car] + [scaleCar(car, draw(variants.sizeScale), draw(variants.wheelScale), draw(variants.massScale), draw(variants.motorScale))
-                  for _ in range(variants.count - 1)]
+  randomCar = lambda: scaleCar(car, draw(variants.sizeScale), draw(variants.wheelScale), draw(variants.massScale), draw(variants.motorScale))
+  return [[car] * numCars] + [[randomCar() for _ in range(numCars)] for _ in range(variants.count - 1)]
 
 def checkSameStructure(nominal: mujoco.MjModel, variant: mujoco.MjModel) -> None:
   diff = [f for f in STRUCTURE if getattr(nominal, f) != getattr(variant, f)]
